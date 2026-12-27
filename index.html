@@ -1,0 +1,1708 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <title>Badonkers ( ๏ 人 ๏ )</title>
+  <style>
+:root {
+  --accent-color: rgba(255, 255, 255, 0.3);
+  --accent-glow: rgba(255, 255, 255, 0.15);
+}
+
+* {
+  margin: 0;
+  padding: 0;
+  box-sizing: border-box;
+}
+
+html, body {
+  width: 100%;
+  height: 100%;
+  overflow: hidden;
+  background-color: #000;
+  font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+}
+
+/* Video Background */
+#wallpaper-video {
+  position: fixed;
+  top: 0;
+  left: 0;
+  width: 100vw;
+  height: 100vh;
+  object-fit: cover;
+  z-index: 0;
+  display: block;
+  transition: filter 0.4s ease, transform 0.4s ease;
+}
+
+/* Controls Overlay */
+.controls-container {
+  position: fixed; /* Changed from absolute to fixed to ensure consistent layering */
+  bottom: 24px;
+  right: 24px;
+  z-index: 10;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  background: rgba(0, 0, 0, 0.3);
+  backdrop-filter: blur(8px);
+  -webkit-backdrop-filter: blur(8px);
+  border: 1px solid rgba(255, 255, 255, 0.15);
+  padding: 6px 12px;
+  border-radius: 30px;
+  opacity: 0.5;
+  transition: all 0.3s ease;
+}
+
+.controls-container::-webkit-scrollbar {
+  display: none; /* Hide scrollbar Chrome/Safari */
+}
+
+.controls-container:hover,
+.apps-container:hover {
+  border-color: var(--accent-color) !important;
+  box-shadow: 0 8px 24px var(--accent-glow) !important;
+}
+
+.control-btn {
+  background: rgba(255, 255, 255, 0.08);
+  border: 1px solid rgba(255, 255, 255, 0.12);
+  color: rgba(255, 255, 255, 0.9);
+  border-radius: 50%;
+  width: 36px;
+  height: 36px;
+  min-width: 36px;
+  min-height: 36px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  font-size: 13.5px;
+  transition: all 0.2s ease;
+  flex-shrink: 0;
+}
+
+.control-btn svg {
+  pointer-events: none;
+  transition: transform 0.2s ease, stroke 0.2s ease;
+}
+
+.control-btn:hover {
+  background: rgba(255, 255, 255, 0.25);
+  color: #fff;
+  transform: translateY(-1px);
+}
+
+.control-btn.active-control {
+  background: rgba(255, 255, 255, 0.25);
+  border-color: rgba(255, 255, 255, 0.4);
+  color: #ffffff;
+  box-shadow: 0 0 10px rgba(255, 255, 255, 0.2);
+}
+
+.volume-group {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  background: rgba(255, 255, 255, 0.08);
+  border: 1px solid rgba(255, 255, 255, 0.15);
+  padding: 4px 10px;
+  border-radius: 20px;
+  flex-shrink: 1;
+}
+
+.volume-group .control-btn {
+  background: none;
+  border: none;
+  padding: 0;
+  width: auto;
+  height: auto;
+  min-width: auto;
+}
+
+.volume-group .control-btn:hover {
+  background: none;
+  transform: none;
+}
+
+.volume-slider {
+  -webkit-appearance: none;
+  appearance: none;
+  width: 65px;
+  height: 4px;
+  border-radius: 2px;
+  background: rgba(255, 255, 255, 0.4);
+  outline: none;
+  cursor: pointer;
+}
+
+.volume-slider::-webkit-slider-thumb {
+  -webkit-appearance: none;
+  appearance: none;
+  width: 12px;
+  height: 12px;
+  border-radius: 50%;
+  background: #fff;
+  cursor: pointer;
+  box-shadow: 0 0 5px rgba(0,0,0,0.4);
+}
+
+/* Blurry Hidden State for Wallpaper */
+#wallpaper-video.wallpaper-hidden {
+  filter: blur(40px) brightness(0.5);
+  transform: scale(1.05);
+  transition: filter 0.4s ease, transform 0.4s ease;
+}
+
+#hide-btn.hidden-active {
+  background: rgba(255, 255, 255, 0.2);
+  border-color: rgba(255, 255, 255, 0.4);
+}
+
+/* Selector Menu (Hidden by Default) */
+.selector-menu {
+  display: none;
+  position: fixed;
+  bottom: 90px; /* Sits directly above .controls-container (24px bottom + dock height) */
+  right: 24px;  /* Aligns flush with the right edge of .controls-container */
+  z-index: 1000;
+  width: 360px;
+  background: rgba(18, 19, 24, 0.65);
+  backdrop-filter: blur(16px);
+  -webkit-backdrop-filter: blur(16px);
+  color: #f0f0f5;
+  font-family: system-ui, -apple-system, sans-serif;
+  padding: 16px;
+  border-radius: 12px;
+  border: 1px solid rgba(255, 255, 255, 0.1);
+  box-shadow: 0 10px 30px rgba(0, 0, 0, 0.35);
+  flex-direction: column;
+  gap: 12px;
+  max-height: calc(100vh - 110px); /* Prevents top overflow on smaller screens */
+  overflow-y: auto;
+}
+
+/* Shown when active class is toggled */
+.selector-menu.active {
+  display: flex;
+}
+
+/* Custom Scrollbars for the drawer */
+.selector-menu::-webkit-scrollbar {
+  width: 6px;
+}
+
+.selector-menu::-webkit-scrollbar-track {
+  background: rgba(0, 0, 0, 0.2);
+  border-radius: 8px;
+}
+
+.selector-menu::-webkit-scrollbar-thumb {
+  background: rgba(255, 255, 255, 0.2);
+  border-radius: 8px;
+}
+
+.menu-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  color: #fff;
+  font-size: 13px;
+  font-weight: 600;
+  padding-bottom: 10px;
+  border-bottom: 1px solid rgba(255, 255, 255, 0.1);
+}
+
+.add-btn {
+  background: rgba(255, 255, 255, 0.1);
+  color: #fff;
+  border: 1px solid rgba(255, 255, 255, 0.15);
+  padding: 5px 12px;
+  border-radius: 20px;
+  font-size: 13px;
+  font-weight: 500;
+  cursor: pointer;
+  transition: all 0.2s ease;
+}
+
+.add-btn:hover {
+  background: rgba(255, 255, 255, 0.2);
+  border-color: rgba(255, 255, 255, 0.3);
+}
+
+.filter-container {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin-top: 4px;
+}
+
+.filter-container label {
+  font-size: 13px;
+  color: #a0a0b0;
+  font-weight: 500;
+}
+
+/* Custom Styled Select Dropdown */
+#category-filter {
+  width: 140px;
+  appearance: none;
+  -webkit-appearance: none;
+  
+  /* Match glassmorphism */
+  background-color: rgba(255, 255, 255, 0.08); 
+  background-image: url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='12' height='12' fill='%23ffffff' viewBox='0 0 16 16'><path d='M7.247 11.14 2.451 5.658C1.885 5.013 2.345 4 3.204 4h9.592a1 1 0 0 1 .753 1.659l-4.796 5.48a1 1 0 0 1-1.506 0z'/></svg>");
+  background-repeat: no-repeat;
+  background-position: right 10px center;
+  
+  color: #ffffff;
+  border: 1px solid rgba(255, 255, 255, 0.15);
+  padding: 6px 28px 6px 12px;
+  border-radius: 8px;
+  font-size: 13px;
+  font-weight: 500;
+  cursor: pointer;
+  outline: none;
+  transition: all 0.2s ease;
+}
+
+/* Subtle glow & highlight on hover */
+#category-filter:hover, 
+#category-filter:focus {
+  background-color: rgba(255, 255, 255, 0.15);
+  border-color: rgba(255, 255, 255, 0.3);
+}
+
+/* Dropdown list items styling (when clicked open) */
+#category-filter option {
+  background-color: #121318; /* Dark solid fill for readability when list opens */
+  color: #ffffff;
+}
+
+.category-title {
+  font-size: 0.85rem;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 1px;
+  color: #fff;
+  margin: 12px 0 6px 4px;
+  padding-bottom: 4px;
+  border-bottom: 1px solid rgba(255, 255, 255, 0.1);
+  cursor: pointer;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  user-select: none;
+  transition: color 0.2s ease;
+}
+
+.category-title:hover {
+  color: #fff;
+}
+
+.category-icon {
+  font-size: 10px;
+  transition: transform 0.2s ease;
+}
+
+.category-group {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.category-group.collapsed {
+  display: none;
+}
+
+.thumb-item {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  cursor: pointer;
+  padding: 8px;
+  border-radius: 12px;
+  border: 1px solid transparent;
+  transition: all 0.2s ease;
+}
+
+.thumb-item:hover {
+  background: rgba(255, 255, 255, 0.1);
+}
+
+.thumb-item.active-track {
+  background: rgba(255, 255, 255, 0.15);
+  border-color: rgba(255, 255, 255, 0.3);
+}
+
+.thumb-img {
+  width: 72px;
+  height: 44px;
+  object-fit: cover;
+  border-radius: 8px;
+  border: 1px solid rgba(255, 255, 255, 0.15);
+}
+
+.thumb-title {
+  color: #f0f0f0;
+  font-size: 13px;
+  font-weight: 500;
+  flex: 1;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.upload-modal {
+  margin: 12px 0 20px 0;
+  transition: all 0.3s ease;
+}
+
+.upload-modal.hidden {
+  display: none;
+}
+
+.upload-box {
+  background: rgba(255, 255, 255, 0.03);
+  border: 1.5px dashed rgba(255, 255, 255, 0.15);
+  border-radius: 12px;
+  padding: 20px 16px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 10px;
+  transition: all 0.2s ease-in-out;
+}
+
+.upload-box:hover, 
+.upload-box.drag-over {
+  border-color: rgba(255, 255, 255, 0.4);
+  background: rgba(255, 255, 255, 0.06);
+}
+
+.drop-icon {
+  font-size: 20px;
+}
+
+.drop-text {
+  font-size: 13px;
+  color: rgba(255, 255, 255, 0.85);
+}
+
+.modal-input {
+  width: 90%;
+  max-width: 280px;
+  padding: 8px 14px;
+  font-size: 12px;
+  color: #ffffff;
+  background: rgba(0, 0, 0, 0.35);
+  border: 1px solid rgba(255, 255, 255, 0.12);
+  border-radius: 8px;
+  outline: none;
+  text-align: center;
+  transition: all 0.2s ease;
+}
+
+.modal-input::placeholder {
+  color: rgba(255, 255, 255, 0.35);
+}
+
+.modal-input:focus {
+  border-color: rgba(255, 255, 255, 0.35);
+  background: rgba(0, 0, 0, 0.55);
+  box-shadow: 0 0 10px rgba(255, 255, 255, 0.05);
+}
+
+.helper-text {
+  font-size: 11px;
+  color: rgba(255, 255, 255, 0.4);
+  margin: 0;
+}
+
+.browse-btn {
+  background: rgba(255, 255, 255, 0.1);
+  color: #ffffff;
+  border: 1px solid rgba(255, 255, 255, 0.15);
+  border-radius: 6px;
+  padding: 6px 16px;
+  font-size: 12px;
+  cursor: pointer;
+  transition: all 0.2s ease;
+}
+
+.browse-btn:hover {
+  background: rgba(255, 255, 255, 0.2);
+  border-color: rgba(255, 255, 255, 0.3);
+}
+
+.upload-status {
+  font-size: 11px;
+  color: #70e000;
+  min-height: 14px;
+}
+
+.delete-btn {
+  margin-left: auto;
+  background: rgba(255, 60, 60, 0.12);
+  border: 1px solid rgba(255, 60, 60, 0.3);
+  color: #ff6b6b;
+  border-radius: 6px;
+  padding: 5px 8px;
+  font-size: 12px;
+  line-height: 1;
+  cursor: pointer;
+  opacity: 0.8;
+  
+  /* Centers icon/text perfectly */
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+  
+  /* Smooth interaction animations */
+  transition: all 0.2s ease-in-out;
+}
+
+.delete-btn:hover {
+  background: rgba(255, 60, 60, 0.35);
+  border-color: rgba(255, 60, 60, 0.6);
+  color: #ffffff;
+  opacity: 1;
+  box-shadow: 0 0 8px rgba(255, 60, 60, 0.3); /* Subtle glow effect */
+}
+
+.delete-btn:active {
+  transform: scale(0.95); /* Slight click feedback */
+}
+
+.storage-info {
+  margin-top: auto;
+  padding-top: 10px;
+  border-top: 1px solid rgba(255, 255, 255, 0.1);
+  font-size: 11px;
+  color: rgba(255, 255, 255, 0.6);
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+}
+
+.storage-info strong {
+  color: rgba(255, 255, 255, 0.9);
+}
+
+.filter-container {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  font-size: 12px;
+  color: #ccc;
+  padding: 4px 0;
+}
+
+.filter-container select {
+  background: rgba(0, 0, 0, 0.4);
+  color: #fff;
+  border: 1px solid rgba(255, 255, 255, 0.2);
+  border-radius: 6px;
+  padding: 2px 6px;
+  outline: none;
+}
+
+/* Dynamic Gallery List Items */
+.gallery-list {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  max-height: 320px;
+  overflow-y: auto;
+  padding-right: 4px;
+}
+
+/* Custom Scrollbar for Gallery */
+.gallery-list::-webkit-scrollbar {
+  width: 5px;
+}
+.gallery-list::-webkit-scrollbar-thumb {
+  background: rgba(255, 255, 255, 0.15);
+  border-radius: 4px;
+}
+
+/* App Launcher Cluster (Bottom Left Position) */
+.apps-container {
+  position: absolute;
+  bottom: 24px;
+  left: 24px;
+  z-index: 10;
+  display: flex;
+  flex-direction: column; /* Stacks vertically */
+  align-items: center;
+  gap: 8px;
+  background: rgba(12, 12, 16, 0.45);
+  backdrop-filter: blur(16px);
+  -webkit-backdrop-filter: blur(16px);
+  border: 1px solid rgba(255, 255, 255, 0.12);
+  padding: 8px;
+  border-radius: 18px;
+  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.35);
+  transition: all 0.3s ease;
+}
+
+.apps-container .control-btn {
+  position: relative; /* Required for absolute tooltip positioning */
+  background: rgba(255, 255, 255, 0.05);
+  border: 1px solid rgba(255, 255, 255, 0.1);
+  border-radius: 12px;
+  width: 36px;
+  height: 36px;
+  min-width: 36px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  transition: all 0.2s ease;
+}
+
+/* Tooltip Text (Pops out to the RIGHT) */
+.apps-container .control-btn::after {
+  content: attr(data-tooltip);
+  position: absolute;
+  left: 125%;
+  top: 50%;
+  transform: translateY(-50%) translateX(-4px);
+  background: rgba(20, 20, 25, 0.9);
+  color: #ffffff;
+  padding: 4px 8px;
+  font-size: 11px;
+  font-weight: 500;
+  border-radius: 6px;
+  white-space: nowrap;
+  border: 1px solid rgba(255, 255, 255, 0.15);
+  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.4);
+  backdrop-filter: blur(8px);
+  -webkit-backdrop-filter: blur(8px);
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 0.2s ease, transform 0.2s ease;
+}
+
+/* Tooltip Arrow (Points LEFT toward button) */
+.apps-container .control-btn::before {
+  content: "";
+  position: absolute;
+  left: 105%;
+  top: 50%;
+  transform: translateY(-50%) translateX(-4px);
+  border-width: 4px;
+  border-style: solid;
+  border-color: transparent rgba(20, 20, 25, 0.9) transparent transparent;
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 0.2s ease, transform 0.2s ease;
+}
+
+.apps-container .control-btn:hover {
+  background: rgba(255, 255, 255, 0.2);
+  border-color: rgba(255, 255, 255, 0.3);
+  transform: scale(1.05);
+}
+
+.apps-container .control-btn:hover::after,
+.apps-container .control-btn:hover::before {
+  opacity: 1;
+  transform: translateY(-50%) translateX(0);
+}
+/* Base UI Container & Control Elements */
+.controls-container,
+.apps-container,
+.selector-menu,
+.control-bar,
+.ui-container {
+  opacity: 1;
+  visibility: visible;
+  backdrop-filter: blur(16px);
+  -webkit-backdrop-filter: blur(16px);
+  transform: translateZ(0); /* Prevents rasterization artifacts over video */
+  will-change: opacity, transform, filter;
+  transition: opacity 0.4s cubic-bezier(0.4, 0, 0.2, 1),
+              transform 0.4s cubic-bezier(0.4, 0, 0.2, 1),
+              visibility 0.4s ease,
+              backdrop-filter 0.4s ease,
+              -webkit-backdrop-filter 0.4s ease;
+}
+
+/* Idle State — Completely Disable Blur & Hide */
+body.user-idle .controls-container,
+body.user-idle .apps-container,
+body.user-idle .selector-menu,
+body.user-idle .control-bar,
+body.user-idle .ui-container {
+  opacity: 0;
+  visibility: hidden;
+  pointer-events: none;
+  backdrop-filter: blur(0px) !important;
+  -webkit-backdrop-filter: blur(0px) !important;
+}
+
+/* Progress Bar Wrapper */
+.progress-wrapper {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 0 4px;
+  flex-shrink: 1;
+}
+
+.progress-wrapper span {
+  font-size: 11px;
+  color: rgba(255, 255, 255, 0.7);
+  font-variant-numeric: tabular-nums;
+  min-width: 28px;
+}
+
+.progress-bar-container {
+  width: 80px;
+  height: 4px;
+  background: rgba(255, 255, 255, 0.2);
+  border-radius: 2px;
+  cursor: pointer;
+  position: relative;
+  overflow: hidden;
+  transition: height 0.2s ease, width 0.2s ease;
+  flex-shrink: 1;
+}
+
+.progress-bar-container:hover {
+  height: 6px;
+  background: rgba(255, 255, 255, 0.3);
+}
+
+.progress-bar-fill {
+  width: 0%;
+  height: 100%;
+  border-radius: 2px;
+  background: var(--accent-color) !important;
+  box-shadow: 0 0 10px var(--accent-glow) !important;
+  transition: width 0.1s linear;
+}
+
+#mute-btn svg,
+#manga-btn svg {
+  display: block;
+  pointer-events: none;
+  stroke: currentColor;
+}
+
+#mute-btn,
+#manga-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+}
+
+/* Responsive UI Adjustments for Split-Screen Widths */
+@media (max-width: 850px) {
+  .progress-wrapper span {
+    display: none; /* Hides time labels when window is constrained */
+  }
+  .progress-bar-container {
+    width: 50px;
+  }
+  .volume-slider {
+    width: 45px;
+  }
+}
+
+/* Wallpaper Manager Modal (Glassmorphism) */
+.manager-modal {
+  position: fixed;
+  inset: 0;
+  z-index: 2000;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: rgba(0, 0, 0, 0.65);
+  backdrop-filter: blur(20px);
+  -webkit-backdrop-filter: blur(20px);
+  padding: 30px;
+  transition: opacity 0.3s ease, visibility 0.3s ease;
+}
+
+.manager-modal.hidden {
+  opacity: 0;
+  visibility: hidden;
+  pointer-events: none;
+}
+
+.manager-window {
+  width: 95vw;
+  max-width: 1400px;
+  height: 90vh;
+  background: rgba(18, 19, 24, 0.75);
+  border: 1px solid rgba(255, 255, 255, 0.12);
+  border-radius: 18px;
+  box-shadow: 0 20px 50px rgba(0, 0, 0, 0.7);
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+}
+
+.manager-header {
+  padding: 16px 24px;
+  border-bottom: 1px solid rgba(255, 255, 255, 0.1);
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+
+.manager-title-group {
+  display: flex;
+  align-items: baseline;
+  gap: 12px;
+}
+
+.manager-title-group h2 {
+  font-size: 18px;
+  font-weight: 600;
+  color: #fff;
+}
+
+.manager-count {
+  font-size: 12px;
+  color: rgba(255, 255, 255, 0.5);
+}
+
+.manager-body {
+  display: flex;
+  flex: 1;
+  overflow: hidden;
+}
+
+/* Sidebar */
+.manager-sidebar {
+  width: 240px;
+  background: rgba(0, 0, 0, 0.25);
+  border-right: 1px solid rgba(255, 255, 255, 0.08);
+  padding: 16px;
+  display: flex;
+  flex-direction: column;
+  gap: 20px;
+  overflow-y: auto;
+}
+
+.sidebar-section {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.sidebar-section-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+
+.sidebar-label {
+  font-size: 11px;
+  text-transform: uppercase;
+  letter-spacing: 1px;
+  color: rgba(255, 255, 255, 0.4);
+  font-weight: 700;
+}
+
+.mini-add-btn {
+  background: rgba(255, 255, 255, 0.1);
+  border: none;
+  color: #fff;
+  border-radius: 4px;
+  width: 18px;
+  height: 18px;
+  font-size: 12px;
+  cursor: pointer;
+}
+
+.mini-add-btn:hover {
+  background: rgba(255, 255, 255, 0.25);
+}
+
+.sidebar-nav-btn,
+.sidebar-item-btn {
+  width: 100%;
+  text-align: left;
+  background: none;
+  border: 1px solid transparent;
+  color: rgba(255, 255, 255, 0.7);
+  padding: 7px 10px;
+  border-radius: 8px;
+  font-size: 13px;
+  cursor: pointer;
+  transition: all 0.2s ease;
+  display: flex;
+  justify-content: space-between;
+}
+
+.sidebar-nav-btn:hover,
+.sidebar-item-btn:hover {
+  background: rgba(255, 255, 255, 0.08);
+  color: #fff;
+}
+
+.sidebar-nav-btn.active,
+.sidebar-item-btn.active {
+  background: rgba(255, 255, 255, 0.15);
+  border-color: rgba(255, 255, 255, 0.25);
+  color: #fff;
+}
+
+.sidebar-tags {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.tag-badge {
+  font-size: 11px;
+  padding: 4px 8px;
+  border-radius: 12px;
+  background: rgba(255, 255, 255, 0.08);
+  border: 1px solid rgba(255, 255, 255, 0.15);
+  color: rgba(255, 255, 255, 0.8);
+  cursor: pointer;
+  transition: all 0.2s ease;
+}
+
+.tag-badge:hover,
+.tag-badge.active {
+  background: rgba(255, 255, 255, 0.25);
+  border-color: rgba(255, 255, 255, 0.4);
+  color: #fff;
+}
+
+/* Content Area */
+.manager-content {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  padding: 16px 20px;
+  gap: 16px;
+  overflow: hidden;
+}
+
+.manager-toolbar {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+
+.manager-toolbar .modal-input {
+  max-width: 320px;
+  text-align: left;
+}
+
+.active-tag-pills {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  flex-wrap: wrap;
+}
+
+/* Grid & Cards */
+.manager-grid {
+  flex: 1;
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(240px, 1fr));
+  gap: 16px;
+  overflow-y: auto;
+  padding-right: 6px;
+}
+
+.manager-grid::-webkit-scrollbar {
+  width: 6px;
+}
+.manager-grid::-webkit-scrollbar-thumb {
+  background: rgba(255, 255, 255, 0.15);
+  border-radius: 4px;
+}
+
+.manager-card {
+  background: rgba(255, 255, 255, 0.04);
+  border: 1px solid rgba(255, 255, 255, 0.1);
+  border-radius: 12px;
+  padding: 10px;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  transition: transform 0.2s ease, border-color 0.2s ease;
+}
+
+.manager-card:hover {
+  border-color: rgba(255, 255, 255, 0.3);
+  transform: translateY(-2px);
+}
+
+.card-thumb-wrap {
+  position: relative;
+  width: 100%;
+  aspect-ratio: 16 / 9;
+  border-radius: 8px;
+  overflow: hidden;
+}
+
+.card-thumb-wrap img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+.card-play-overlay {
+  position: absolute;
+  inset: 0;
+  background: rgba(0, 0, 0, 0.4);
+  opacity: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 24px;
+  cursor: pointer;
+  transition: opacity 0.2s ease;
+}
+
+.card-thumb-wrap:hover .card-play-overlay {
+  opacity: 1;
+}
+
+.card-meta {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.card-title {
+  font-size: 13px;
+  font-weight: 600;
+  color: #fff;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.card-cat {
+  font-size: 11px;
+  color: rgba(255, 255, 255, 0.4);
+}
+
+.card-tags {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+  align-items: center;
+}
+
+.card-tag {
+  font-size: 10px;
+  padding: 2px 6px;
+  background: rgba(255, 255, 255, 0.1);
+  border-radius: 8px;
+  color: rgba(255, 255, 255, 0.8);
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+}
+
+.card-tag-remove {
+  cursor: pointer;
+  opacity: 0.6;
+}
+.card-tag-remove:hover {
+  opacity: 1;
+  color: #ff6b6b;
+}
+
+.add-tag-btn {
+  font-size: 10px;
+  padding: 2px 6px;
+  background: none;
+  border: 1px dashed rgba(255, 255, 255, 0.3);
+  border-radius: 8px;
+  color: rgba(255, 255, 255, 0.6);
+  cursor: pointer;
+}
+
+.add-tag-btn:hover {
+  border-color: #fff;
+  color: #fff;
+}
+
+/* Batch Actions & Card Selection */
+.batch-actions {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin-left: auto;
+  background: rgba(255, 255, 255, 0.08);
+  padding: 6px 14px;
+  border-radius: 10px;
+  border: 1px solid rgba(255, 255, 255, 0.15);
+  transition: opacity 0.2s ease;
+}
+
+.batch-actions.hidden {
+  display: none !important;
+}
+
+.batch-count-text {
+  font-size: 13px;
+  font-weight: 600;
+  color: #fff;
+}
+
+.manager-card.selected-card {
+  border-color: var(--accent-color, #fff);
+  background: rgba(255, 255, 255, 0.12);
+  box-shadow: 0 0 15px rgba(255, 255, 255, 0.1);
+}
+
+.card-checkbox {
+  appearance: none;
+  -webkit-appearance: none;
+  position: absolute;
+  top: 8px;
+  left: 8px;
+  z-index: 10;
+  width: 20px;
+  height: 20px;
+  background: rgba(0, 0, 0, 0.4);
+  border: 1.5px solid rgba(255, 255, 255, 0.5);
+  border-radius: 6px;
+  cursor: pointer;
+  opacity: 0;
+  transition: all 0.2s ease;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  backdrop-filter: blur(4px);
+  -webkit-backdrop-filter: blur(4px);
+  margin: 0; /* Resets browser default margins */
+}
+
+.manager-card:hover .card-checkbox,
+.card-checkbox:checked {
+  opacity: 1;
+}
+
+/* Checked state - fills with white */
+.card-checkbox:checked {
+  background: rgba(255, 255, 255, 0.95);
+  border-color: #ffffff;
+  transform: scale(1.05);
+}
+
+/* The actual checkmark icon (SVG encoded into background) */
+.card-checkbox:checked::after {
+  content: "";
+  width: 12px;
+  height: 12px;
+  background-image: url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23121318' stroke-width='3.5' stroke-linecap='round' stroke-linejoin='round'><polyline points='20 6 9 17 4 12'></polyline></svg>");
+  background-size: contain;
+  background-repeat: no-repeat;
+  background-position: center;
+}
+
+/* Tag Input Modal Styles */
+.tag-modal-window {
+  width: 100%;
+  max-width: 380px;
+  background: rgba(22, 23, 28, 0.85);
+  border: 1px solid rgba(255, 255, 255, 0.15);
+  border-radius: 14px;
+  box-shadow: 0 15px 40px rgba(0, 0, 0, 0.6);
+  padding: 24px;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+#tag-modal-title,
+#playlist-modal-title {
+  color: #ffffff;
+  font-size: 16px;
+  font-weight: 600;
+  margin: 0;
+}
+
+.tag-modal-desc {
+  color: rgba(255, 255, 255, 0.5);
+  font-size: 12px;
+  margin: 0 0 4px 0;
+}
+
+.tag-input-field {
+  width: 100%;
+  max-width: 100%;
+  padding: 10px 14px;
+  font-size: 13px;
+  margin-bottom: 8px;
+}
+
+.tag-modal-actions {
+  display: flex;
+  justify-content: flex-end;
+  gap: 10px;
+  margin-top: 8px;
+}
+
+.btn-secondary {
+  background: rgba(255, 255, 255, 0.08);
+  border-color: rgba(255, 255, 255, 0.1);
+}
+
+.btn-secondary:hover {
+  background: rgba(255, 255, 255, 0.15);
+  border-color: rgba(255, 255, 255, 0.2);
+}
+
+/* Tag Suggestions Area */
+.tag-modal-suggestions-wrapper {
+  margin-top: 4px;
+  margin-bottom: 8px;
+  display: flex;
+  flex-direction: column;
+}
+
+.tag-modal-suggestions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  max-height: 120px;
+  overflow-y: auto;
+  padding-right: 4px;
+}
+
+.tag-modal-suggestions::-webkit-scrollbar {
+  width: 4px;
+}
+.tag-modal-suggestions::-webkit-scrollbar-thumb {
+  background: rgba(255, 255, 255, 0.15);
+  border-radius: 4px;
+}
+
+.suggestion-pill {
+  user-select: none;
+}
+
+/* Increase the invisible clickable area around the checkbox */
+.card-checkbox::before {
+  content: "";
+  position: absolute;
+  top: -12px;
+  left: -12px;
+  right: -12px;
+  bottom: -12px;
+  cursor: pointer;
+}
+/* Default width fallback variable */
+:root {
+--pane-width: 38vw;
+}
+
+/* Integrated Web Pane */
+.web-pane {
+position: fixed;
+top: 0;
+right: calc(-1 * var(--pane-width));
+width: var(--pane-width);
+height: 100vh;
+background: #121318;
+z-index: 500;
+transition: right 0.4s cubic-bezier(0.4, 0, 0.2, 1);
+display: flex;
+flex-direction: column;
+box-shadow: -10px 0 30px rgba(0, 0, 0, 0.6);
+}
+
+.web-pane.active {
+right: 0;
+}
+
+.web-pane-header {
+display: flex;
+justify-content: space-between;
+align-items: center;
+padding: 8px 16px;
+background: rgba(18, 19, 24, 0.9);
+color: #fff;
+font-size: 13px;
+font-weight: 600;
+border-bottom: 1px solid rgba(255, 255, 255, 0.1);
+}
+
+#web-iframe {
+flex: 1;
+width: 100%;
+border: none;
+background: #ffffff;
+}
+
+/* NEW: The Draggable Resizer Handle */
+.pane-resizer {
+position: absolute;
+top: 0;
+left: -4px;
+width: 8px;
+height: 100%;
+cursor: col-resize;
+z-index: 510;
+transition: background 0.2s ease;
+}
+
+.pane-resizer:hover,
+body.is-resizing .pane-resizer {
+background: var(--accent-color);
+}
+
+/* NEW: Global Drag State (Prevents iframe from swallowing mouse) */
+body.is-resizing {
+user-select: none;
+cursor: col-resize !important;
+}
+
+body.is-resizing * {
+transition: none !important; /* Disables smooth transitions so the drag feels instant */
+}
+
+body.is-resizing iframe {
+pointer-events: none; /* Crucial: Stops the iframe from breaking the drag */
+}
+
+/* Adjust the video background and UI dynamically based on custom width */
+body.web-active #wallpaper-video {
+width: calc(100vw - var(--pane-width));
+transition: width 0.4s cubic-bezier(0.4, 0, 0.2, 1), filter 0.4s ease, transform 0.4s ease;
+}
+
+body.web-active .controls-container,
+body.web-active .selector-menu {
+right: calc(var(--pane-width) + 24px); 
+}
+
+/* NEW: Portrait Mode Overrides for Web Pane */
+@media (orientation: portrait) {
+:root {
+--pane-height: 60vh; /* Default height for bottom panel */
+}
+
+.web-pane {
+top: auto;
+bottom: calc(-1 * var(--pane-height));
+right: 0;
+width: 100vw;
+height: var(--pane-height);
+transition: bottom 0.4s cubic-bezier(0.4, 0, 0.2, 1);
+box-shadow: 0 -10px 30px rgba(0, 0, 0, 0.6);
+}
+
+.web-pane.active {
+bottom: 0;
+right: 0; /* Overrides the landscape active state */
+}
+
+/* Moves the resizer to the top edge of the bottom panel */
+.pane-resizer {
+top: -4px;
+left: 0;
+width: 100%;
+height: 8px;
+cursor: row-resize;
+}
+
+body.is-resizing {
+cursor: row-resize !important;
+}
+
+/* Compress the video height instead of width */
+body.web-active #wallpaper-video {
+width: 100vw;
+height: calc(100vh - var(--pane-height));
+}
+
+/* Push the UI up to rest above the bottom panel */
+body.web-active .controls-container,
+body.web-active .selector-menu {
+right: 24px;
+bottom: calc(var(--pane-height) + 24px); 
+}
+
+}
+/* Overlay Video Buffers (Hidden by default) */
+#wallpaper-video-2,
+#wallpaper-video-3,
+#wallpaper-video-4,
+#wallpaper-video-5 {
+  display: none;
+  position: fixed;
+  top: 0;
+  left: 50vw;
+  width: 50vw;
+  height: 100vh;
+  object-fit: cover;
+  z-index: 0;
+  transform: scaleX(-1); /* Mirror left-to-right for Split mode */
+  transition: filter 0.4s ease, transform 0.4s ease;
+}
+
+#wallpaper-video-2.wallpaper-hidden,
+#wallpaper-video-3.wallpaper-hidden,
+#wallpaper-video-4.wallpaper-hidden,
+#wallpaper-video-5.wallpaper-hidden {
+  filter: blur(40px) brightness(0.5);
+  transform: scaleX(-1) scale(1.05);
+}
+
+/* Split 50/50 when Dual Sync is active AND Web Pane is closed */
+body.dual-active:not(.web-active) #wallpaper-video {
+  width: 50vw;
+  left: 0;
+  border-right: 2px solid rgba(255, 255, 255, 0.2);
+  box-shadow: 2px 0 12px rgba(0, 0, 0, 0.5);
+}
+
+body.dual-active:not(.web-active) #wallpaper-video-2 {
+  display: block;
+}
+
+/* Beat-Switch Mode (Fullscreen): Double-buffered layers on top of Video 1 */
+body.beat-active:not(.web-active) #wallpaper-video {
+  width: 100vw;
+  left: 0;
+  border-right: none;
+  box-shadow: none;
+}
+
+body.beat-active:not(.web-active) #wallpaper-video-2,
+body.beat-active:not(.web-active) #wallpaper-video-3 {
+  display: block;
+  left: 0;
+  width: 100vw;
+  transform: none;
+  opacity: 0;
+  z-index: 1;
+  transition: filter 0.4s ease;
+}
+
+body.beat-active:not(.web-active) #wallpaper-video-2.active-buffer,
+body.beat-active:not(.web-active) #wallpaper-video-3.active-buffer {
+  opacity: 1;
+  z-index: 2;
+}
+
+/* Split Beat-Switch Mode: Both halves switch simultaneously on the beat */
+body.dual-beat-active:not(.web-active) #wallpaper-video {
+  width: 50vw;
+  left: 0;
+  z-index: 0;
+  border-right: 2px solid rgba(255, 255, 255, 0.2);
+  box-shadow: 2px 0 12px rgba(0, 0, 0, 0.5);
+}
+
+/* Master video on Left -> Original orientation */
+body.dual-beat-active.master-on-left:not(.web-active) #wallpaper-video {
+  left: 0;
+  z-index: 2;
+  transform: none;
+}
+
+body.dual-beat-active.master-on-left:not(.web-active) #wallpaper-video.wallpaper-hidden {
+  transform: scale(1.05);
+}
+
+/* Master video on Right -> Always mirrored */
+body.dual-beat-active.master-on-right:not(.web-active) #wallpaper-video {
+  left: 50vw;
+  z-index: 2;
+  border-right: none;
+  border-left: 2px solid rgba(255, 255, 255, 0.2);
+  box-shadow: -2px 0 12px rgba(0, 0, 0, 0.5);
+  transform: scaleX(-1);
+}
+
+body.dual-beat-active.master-on-right:not(.web-active) #wallpaper-video.wallpaper-hidden {
+  transform: scaleX(-1) scale(1.05);
+}
+
+body.dual-beat-active:not(.web-active) #wallpaper-video-2,
+body.dual-beat-active:not(.web-active) #wallpaper-video-3,
+body.dual-beat-active:not(.web-active) #wallpaper-video-4,
+body.dual-beat-active:not(.web-active) #wallpaper-video-5 {
+  display: block;
+  width: 50vw;
+  opacity: 0;
+  z-index: 1;
+  transition: filter 0.4s ease;
+}
+
+/* Left slot buffers -> Original orientation */
+body.dual-beat-active:not(.web-active) .slot-left {
+  left: 0 !important;
+  transform: none !important;
+  border-right: 2px solid rgba(255, 255, 255, 0.2);
+  box-shadow: 2px 0 12px rgba(0, 0, 0, 0.5);
+}
+
+body.dual-beat-active:not(.web-active) .slot-left.wallpaper-hidden {
+  transform: scale(1.05) !important;
+}
+
+/* Right slot buffers -> Always mirrored */
+body.dual-beat-active:not(.web-active) .slot-right {
+  left: 50vw !important;
+  transform: scaleX(-1) !important;
+  border-right: none;
+  box-shadow: none;
+}
+
+body.dual-beat-active:not(.web-active) .slot-right.wallpaper-hidden {
+  transform: scaleX(-1) scale(1.05) !important;
+}
+
+body.dual-beat-active:not(.web-active) .active-buffer {
+  opacity: 1 !important;
+  z-index: 2 !important;
+}
+  </style>
+</head>
+<body>
+
+  <!-- Background Video Elements -->
+  <video id="wallpaper-video" autoplay muted playsinline preload="auto"></video>
+  <video id="wallpaper-video-2" autoplay muted playsinline preload="auto"></video>
+  <video id="wallpaper-video-3" autoplay muted playsinline preload="auto"></video>
+  <video id="wallpaper-video-4" autoplay muted playsinline preload="auto"></video>
+  <video id="wallpaper-video-5" autoplay muted playsinline preload="auto"></video>
+
+  <!-- Wallpaper Selection Drawer -->
+  <div id="selector-menu" class="selector-menu">
+    <div class="menu-header">
+      <span>Wallpaper Gallery</span>
+      <button id="add-custom-btn" class="add-btn">+ Add</button>
+    </div>
+    
+    <div id="upload-modal" class="upload-modal hidden">
+      <div class="upload-box" id="drop-zone">
+        <div class="drop-icon">📁</div>
+        <div class="drop-text">Drag & Drop <strong>MP4</strong> file here</div>
+        
+        <input 
+          type="text" 
+          id="custom-category-input" 
+          class="modal-input" 
+          placeholder="Category / Folder Name" 
+          autocomplete="off" 
+        />
+
+        <p class="helper-text">Thumbnail generated automatically</p>
+        
+        <button id="trigger-files-btn" class="browse-btn" type="button">Browse MP4</button>
+        <input type="file" id="video-file-input" accept="video/mp4" multiple style="display:none;" />
+        
+        <div id="upload-status" class="upload-status"></div>
+      </div>
+    </div>
+
+    <div class="filter-container">
+      <label for="category-filter">Playlist:</label>
+      <select id="category-filter">
+        <option value="ALL">All</option>
+      </select>
+    </div>
+    
+    <div id="gallery-list" class="gallery-list"></div>
+    
+    <div class="storage-info" id="storage-info">
+      <span>Storage: Calculating...</span>
+    </div>
+  </div>
+
+  <!-- Auxiliary Tools Dock (Bottom Left) -->
+  <div class="apps-container">
+    <button id="phone-launch-btn" class="control-btn" data-tooltip="Mobile">
+      <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+        <rect x="5" y="2" width="14" height="20" rx="2" ry="2"></rect>
+        <line x1="12" y1="18" x2="12.01" y2="18"></line>
+      </svg>
+    </button>
+    <button id="manga-btn" class="control-btn" data-tooltip="Nhentai">&#128214;</button>
+    <button id="iwara-btn" class="control-btn" data-tooltip="Iwara"></button>
+    <button id="gamebanana-btn" class="control-btn" data-tooltip="GameBanana"></button>
+    <button id="f95-btn" class="control-btn" data-tooltip="F95zone"></button>
+    <button id="pawchive-btn" class="control-btn" data-tooltip="Pawchive"></button>
+  </div>
+
+  <!-- Wallpaper Player Controls (Bottom Right) -->
+  <div class="controls-container">
+    <button id="playpause-btn" class="control-btn">⏸</button>
+    <div class="progress-wrapper">
+      <span id="current-time">0:00</span>
+      <div id="progress-bar-container" class="progress-bar-container">
+        <div id="progress-bar-fill" class="progress-bar-fill"></div>
+      </div>
+      <span id="duration-time">0:00</span>
+    </div>
+    <div class="volume-group">
+      <button id="mute-btn" class="control-btn">🔊</button>
+      <input type="range" id="volume-slider" class="volume-slider" min="0" max="1" step="0.05" value="1">
+    </div>
+    <button id="restart-btn" class="control-btn">
+      <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+        <path d="M1 4v6h6"></path>
+        <path d="M3.51 15a9 9 0 1 0 2.13-9.36L1 10"></path>
+      </svg>
+    </button>
+    <button id="next-btn" class="control-btn">&#9197;</button>
+    <button id="loop-btn" class="control-btn"></button>
+    <button id="sync-btn" class="control-btn"></button>
+    <button id="speed-btn" class="control-btn">1.0x</button>
+    <button id="menu-btn" class="control-btn">
+      <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+        <rect x="3" y="3" width="18" height="18" rx="2" ry="2"></rect>
+        <circle cx="8.5" cy="8.5" r="1.5"></circle>
+        <polyline points="21 15 16 10 5 21"></polyline>
+      </svg>
+    </button>
+    <button id="manager-btn" class="control-btn" title="Wallpaper Manager">
+      <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+        <rect x="3" y="3" width="7" height="7"></rect>
+        <rect x="14" y="3" width="7" height="7"></rect>
+        <rect x="14" y="14" width="7" height="7"></rect>
+        <rect x="3" y="14" width="7" height="7"></rect>
+      </svg>
+    </button>
+    <button id="hide-btn" class="control-btn">
+      <svg id="hide-btn-icon" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+        <path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"></path>
+        <circle cx="12" cy="12" r="3"></circle>
+      </svg>
+    </button>
+  </div>
+
+  <!-- Wallpaper Manager Fullscreen Modal -->
+  <div id="manager-modal" class="manager-modal hidden">
+    <div class="manager-window">
+      <!-- Header -->
+      <div class="manager-header">
+        <div class="manager-title-group">
+          <h2>Wallpaper Manager</h2>
+          <span id="manager-item-count" class="manager-count">0 items</span>
+        </div>
+        <button id="close-manager-btn" class="control-btn">✕</button>
+      </div>
+
+      <!-- Main Body -->
+      <div class="manager-body">
+        <!-- Sidebar Navigation -->
+        <aside class="manager-sidebar">
+          <div class="sidebar-section">
+            <span class="sidebar-label">Views</span>
+            <button class="sidebar-nav-btn active" data-view="all">All Wallpapers</button>
+            <button class="sidebar-nav-btn" data-view="custom">My Uploads</button>
+          </div>
+
+          <div class="sidebar-section">
+            <div class="sidebar-section-header">
+              <span class="sidebar-label">Playlists</span>
+              <button id="create-playlist-btn" class="mini-add-btn" title="New Playlist">+</button>
+            </div>
+            <div id="manager-playlist-list" class="sidebar-list"></div>
+          </div>
+
+          <div class="sidebar-section">
+            <span class="sidebar-label">Tags</span>
+            <div id="manager-tag-list" class="sidebar-tags"></div>
+          </div>
+        </aside>
+
+        <!-- Content Area -->
+        <main class="manager-content">
+          <!-- Filter Bar -->
+          <div class="manager-toolbar">
+            <input type="text" id="manager-search-input" class="modal-input" placeholder="Search title or tag..." autocomplete="off" />
+            
+            <div class="active-tag-pills" id="active-tag-pills"></div>
+            <button id="clear-filters-btn" class="browse-btn" style="display:none;">Clear Filters</button>
+
+            <!-- Batch Actions (Hidden by default) -->
+            <div id="batch-actions" class="batch-actions hidden">
+              <span id="batch-count" class="batch-count-text">0 selected</span>
+              <button id="batch-tag-btn" class="browse-btn">Add Tag(s)</button>
+              <button id="batch-playlist-btn" class="browse-btn">Add to Playlist</button>
+              <button id="batch-clear-btn" class="browse-btn" style="background: rgba(255, 60, 60, 0.2); border-color: rgba(255, 60, 60, 0.4);">Deselect</button>
+            </div>
+          </div>
+
+          <!-- Cards Grid -->
+          <div id="manager-grid" class="manager-grid"></div>
+        </main>
+      </div>
+    </div>
+  </div>
+  
+  <!-- Custom Tag Input Modal -->
+  <div id="tag-input-modal" class="manager-modal hidden" style="z-index: 2100;">
+    <div class="tag-modal-window">
+      <h3 id="tag-modal-title">Add Tags</h3>
+      <p class="tag-modal-desc">Separate multiple tags with commas.</p>
+      
+      <input type="text" id="tag-modal-input" class="modal-input tag-input-field" placeholder="e.g. favorites, chill, loop" autocomplete="off" />
+      
+      <!-- NEW: Existing Tags Suggestions -->
+      <div class="tag-modal-suggestions-wrapper">
+        <p class="tag-modal-desc" style="margin-bottom: 8px;">Or choose existing tags:</p>
+        <div id="tag-modal-suggestions" class="tag-modal-suggestions"></div>
+      </div>
+      
+      <div class="tag-modal-actions">
+        <button id="tag-modal-cancel" class="browse-btn btn-secondary">Cancel</button>
+        <button id="tag-modal-submit" class="browse-btn">Add Tags</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Custom Playlist Input Modal -->
+  <div id="playlist-input-modal" class="manager-modal hidden" style="z-index: 2100;">
+    <div class="tag-modal-window">
+      <h3 id="playlist-modal-title">Create Playlist</h3>
+      <input type="text" id="playlist-modal-input" class="modal-input tag-input-field" placeholder="e.g. Chill, Action, Favorites" autocomplete="off" />
+      
+      <div class="tag-modal-actions">
+        <button id="playlist-modal-cancel" class="browse-btn btn-secondary">Cancel</button>
+        <button id="playlist-modal-submit" class="browse-btn">Create</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Custom Playlist Assignment Modal -->
+  <div id="playlist-assign-modal" class="manager-modal hidden" style="z-index: 2100;">
+    <div class="tag-modal-window">
+      <h3 style="color: #ffffff; font-size: 16px; font-weight: 600; margin: 0;">Add to Playlist</h3>
+      <p class="tag-modal-desc">Select a playlist to add the wallpaper(s) to.</p>
+      
+      <div id="playlist-assign-list" class="tag-modal-suggestions" style="margin-top: 12px; margin-bottom: 12px;"></div>
+      
+      <div class="tag-modal-actions">
+        <button id="playlist-assign-cancel" class="browse-btn btn-secondary">Cancel</button>
+      </div>
+    </div>
+  </div>
+  <!-- Integrated Web Pane -->
+  <div id="web-pane" class="web-pane">
+  <div id="pane-resizer" class="pane-resizer"></div>
+  <div class="web-pane-header">
+    <span id="web-pane-title">Web Reader</span>
+    <button id="close-web-btn" class="control-btn">✕</button>
+  </div>
+  <iframe id="web-iframe" src="about:blank" frameborder="0"></iframe>
+  </div>
+  
+  <script src="playlists.js"></script>
+  <script src="main.js"></script>
+
+</body>
+</html>

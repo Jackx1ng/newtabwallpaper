@@ -1,0 +1,53 @@
+[
+{
+    "id": 1,
+    "priority": 10,
+    "action": {
+      "type": "modifyHeaders",
+      "responseHeaders": [
+        { "header": "x-frame-options", "operation": "remove" },
+        { "header": "content-security-policy", "operation": "remove" },
+        { "header": "frame-options", "operation": "remove" }
+      ]
+    },
+    "condition": {
+      "resourceTypes": ["sub_frame", "object"]
+    }
+  },
+  {
+    "id": 100,
+    "priority": 5,
+    "action": { "type": "block" },
+    "condition": {
+      "urlFilter": "*tsyndicate.com*",
+      "resourceTypes": ["sub_frame", "script", "image", "xmlhttprequest"]
+    }
+  },
+  {
+    "id": 101,
+    "priority": 5,
+    "action": { "type": "block" },
+    "condition": {
+      "urlFilter": "*marzaent.com*",
+      "resourceTypes": ["sub_frame", "script", "image", "xmlhttprequest"]
+    }
+  },
+  {
+    "id": 102,
+    "priority": 5,
+    "action": { "type": "block" },
+    "condition": {
+      "urlFilter": "*whitetrafsa.com*",
+      "resourceTypes": ["sub_frame", "script", "image", "xmlhttprequest"]
+    }
+  },
+  {
+    "id": 103,
+    "priority": 5,
+    "action": { "type": "block" },
+    "condition": {
+      "urlFilter": "*stripchat*",
+      "resourceTypes": ["sub_frame", "script", "image", "xmlhttprequest"]
+    }
+  }
+]

@@ -1,0 +1,55 @@
+{
+  "manifest_version": 3,
+  "name": "Animated New Tab",
+  "version": "1.6.3",
+  "description": "Supports wallpaper and more on new tab.",
+  "icons": {
+    "512": "icon.png"
+  },
+  "permissions": [
+    "storage",
+    "unlimitedStorage",
+    "history",
+    "declarativeNetRequest",
+    "tabs"
+  ],
+  "host_permissions": [
+    "<all_urls>"
+  ],
+  "declarative_net_request": {
+    "rule_resources": [
+      {
+        "id": "adblock_rules",
+        "enabled": true,
+        "path": "rules.json"
+      }
+    ]
+  },
+  "chrome_url_overrides": {
+    "newtab": "index.html"
+  },
+  "web_accessible_resources": [
+    {
+      "resources": [
+        "assets/*",
+        "playlists.js"
+      ],
+      "matches": [
+        "<all_urls>"
+      ]
+    }
+  ],
+  "background": {
+    "service_worker": "background.js"
+  },
+  "action": {},
+  "commands": {
+    "open_wallpaper_tab": {
+      "suggested_key": {
+        "default": "Ctrl+Shift+Y",
+        "mac": "Command+Shift+Y"
+      },
+      "description": "Opens Animated New Tab"
+    }
+  }
+}
